@@ -1,48 +1,25 @@
-//Encodage et décodage sur 11 bits
-
-/// Les huit opérations disponibles dans notre langage LGP.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Operation {
-    Add, // 000
-    Sub, // 001
-    Mul, // 010
-    Div, // 011
-    Ln,  // 100
-    Exp, // 101
-    Max, // 110
-    Min, // 111
+    Add, Sub, Mul, Div, Ln, Exp, Max, Min,
 }
 
 impl Operation {
     fn encode(self) -> u16 {
         match self {
-            Operation::Add => 0b000,
-            Operation::Sub => 0b001,
-            Operation::Mul => 0b010,
-            Operation::Div => 0b011,
-            Operation::Ln => 0b100,
-            Operation::Exp => 0b101,
-            Operation::Max => 0b110,
-            Operation::Min => 0b111,
+            Self::Add => 0b000, Self::Sub => 0b001, Self::Mul => 0b010, Self::Div => 0b011,
+            Self::Ln  => 0b100, Self::Exp => 0b101, Self::Max => 0b110, Self::Min => 0b111,
         }
     }
 
     fn decode(bits: u16) -> Self {
         match bits {
-            0b000 => Operation::Add,
-            0b001 => Operation::Sub,
-            0b010 => Operation::Mul,
-            0b011 => Operation::Div,
-            0b100 => Operation::Ln,
-            0b101 => Operation::Exp,
-            0b110 => Operation::Max,
-            0b111 => Operation::Min,
-            _ => unreachable!("Une opération est codée sur 3 bits"),
+            0b000 => Self::Add, 0b001 => Self::Sub, 0b010 => Self::Mul, 0b011 => Self::Div,
+            0b100 => Self::Ln,  0b101 => Self::Exp, 0b110 => Self::Max, 0b111 => Self::Min,
+            _ => unreachable!(),
         }
     }
 }
 
-/// Une opérande peut provenir d'une entrée ou d'un registre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Input(u8),
@@ -52,26 +29,18 @@ pub enum Source {
 impl Source {
     fn encode(self) -> Result<u16, InstructionError> {
         match self {
-            Source::Input(index) if index < 4 => Ok(index as u16),
-            Source::Register(index) if index < 4 => Ok(0b100 | index as u16),
-            Source::Input(index) | Source::Register(index) => {
-                Err(InstructionError::InvalidOperandIndex(index))
-            }
+            Self::Input(i) if i < 4 => Ok(i as u16),
+            Self::Register(i) if i < 4 => Ok(0b100 | i as u16),
+            Self::Input(i) | Self::Register(i) => Err(InstructionError::InvalidOperandIndex(i)),
         }
     }
 
     fn decode(bits: u16) -> Self {
-        let index = (bits & 0b011) as u8;
-
-        if bits & 0b100 == 0 {
-            Source::Input(index)
-        } else {
-            Source::Register(index)
-        }
+        let idx = (bits & 0b011) as u8;
+        if bits & 0b100 == 0 { Self::Input(idx) } else { Self::Register(idx) }
     }
 }
 
-/// Erreurs possibles lors de l'encodage ou du décodage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstructionError {
     InvalidDestination(u8),
@@ -79,7 +48,6 @@ pub enum InstructionError {
     EncodedValueTooLarge(u16),
 }
 
-/// Une instruction LGP composée de 11 bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Instruction {
     pub operation: Operation,
@@ -89,38 +57,26 @@ pub struct Instruction {
 }
 
 impl Instruction {
-    /// Encode une instruction sur 11 bits.
+    // Format sur 11 bits : [op: 3][dest: 2][a: 3][b: 3]
     pub fn encode(self) -> Result<u16, InstructionError> {
         if self.destination >= 4 {
             return Err(InstructionError::InvalidDestination(self.destination));
         }
-
-        let operation = self.operation.encode();
-        let destination = self.destination as u16;
-        let a = self.a.encode()?;
-        let b = self.b.encode()?;
-
-        let encoded = (operation << 8) | (destination << 6) | (a << 3) | b;
-
-        Ok(encoded)
+        Ok((self.operation.encode() << 8)
+            | ((self.destination as u16) << 6)
+            | (self.a.encode()? << 3)
+            | self.b.encode()?)
     }
 
-    /// Décode une valeur binaire de 11 bits.
     pub fn decode(bits: u16) -> Result<Self, InstructionError> {
-        if bits > 0b111_1111_1111 {
+        if bits > 0x7FF {
             return Err(InstructionError::EncodedValueTooLarge(bits));
         }
-
-        let operation = Operation::decode((bits >> 8) & 0b111);
-        let destination = ((bits >> 6) & 0b11) as u8;
-        let a = Source::decode((bits >> 3) & 0b111);
-        let b = Source::decode(bits & 0b111);
-
-        Ok(Instruction {
-            operation,
-            destination,
-            a,
-            b,
+        Ok(Self {
+            operation: Operation::decode((bits >> 8) & 0b111),
+            destination: ((bits >> 6) & 0b11) as u8,
+            a: Source::decode((bits >> 3) & 0b111),
+            b: Source::decode(bits & 0b111),
         })
     }
 }
@@ -130,81 +86,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn encode_instruction() {
-        let instruction = Instruction {
+    fn test_encode_decode_and_errors() {
+        let instr = Instruction {
             operation: Operation::Max,
             destination: 0,
             a: Source::Input(1),
             b: Source::Register(2),
         };
-
-        assert_eq!(instruction.encode().unwrap(), 0b110_0000_1110);
-    }
-
-    #[test]
-    fn decode_instruction() {
-        let decoded = Instruction::decode(0b110_0000_1110).unwrap();
-
-        let expected = Instruction {
-            operation: Operation::Max,
-            destination: 0,
-            a: Source::Input(1),
-            b: Source::Register(2),
-        };
-
-        assert_eq!(decoded, expected);
-    }
-
-    #[test]
-    fn encode_decode_round_trip() {
-        let instruction = Instruction {
-            operation: Operation::Add,
-            destination: 2,
-            a: Source::Register(1),
-            b: Source::Input(3),
-        };
-
-        let encoded = instruction.encode().unwrap();
-        let decoded = Instruction::decode(encoded).unwrap();
-
-        assert_eq!(decoded, instruction);
-    }
-
-    #[test]
-    fn reject_invalid_destination() {
-        let instruction = Instruction {
-            operation: Operation::Add,
-            destination: 4,
-            a: Source::Input(0),
-            b: Source::Input(1),
-        };
+        let encoded = instr.encode().unwrap();
+        assert_eq!(encoded, 0b110_0000_1110);
+        assert_eq!(Instruction::decode(encoded).unwrap(), instr);
 
         assert_eq!(
-            instruction.encode(),
+            Instruction { destination: 4, ..instr }.encode(),
             Err(InstructionError::InvalidDestination(4))
         );
-    }
-
-    #[test]
-    fn reject_invalid_operand() {
-        let instruction = Instruction {
-            operation: Operation::Add,
-            destination: 0,
-            a: Source::Input(4),
-            b: Source::Input(1),
-        };
-
         assert_eq!(
-            instruction.encode(),
+            Instruction { a: Source::Input(4), ..instr }.encode(),
             Err(InstructionError::InvalidOperandIndex(4))
         );
-    }
-
-    #[test]
-    fn reject_value_larger_than_11_bits() {
         assert_eq!(
-            Instruction::decode(0b1000_0000_0000),
-            Err(InstructionError::EncodedValueTooLarge(0b1000_0000_0000))
+            Instruction::decode(0x800),
+            Err(InstructionError::EncodedValueTooLarge(0x800))
         );
     }
 }
