@@ -6,7 +6,7 @@ use prog64::{
 
 fn main() {
     // paramètres de l'évolution
-    let config = EvolutionConfig {
+    let mut config = EvolutionConfig {
         population_size: 120,
         generations: 40,
         survival_rate: 0.20, // donc 24 survivants
@@ -14,6 +14,46 @@ fn main() {
         episodes: 100,
         seed: 10099,
     };
+    // Lecture des paramètres de la ligne de commande
+    let mut args = std::env::args().skip(1);
+
+    while let Some(arg) = args.next() {
+        let value = args.next().unwrap_or_else(|| {
+            eprintln!("Valeur manquante pour {}", arg);
+            std::process::exit(1);
+        });
+
+        match arg.as_str() {
+            "--population" => {
+                config.population_size = value.parse().expect("Taille de population invalide");
+            }
+
+            "--generations" => {
+                config.generations = value.parse().expect("Nombre de générations invalide");
+            }
+
+            "--mutation" => {
+                config.mutation_rate = value.parse().expect("Taux de mutation invalide");
+            }
+
+            "--survival" => {
+                config.survival_rate = value.parse().expect("Taux de survie invalide");
+            }
+
+            "--episodes" => {
+                config.episodes = value.parse().expect("Nombre d'épisodes invalide");
+            }
+
+            "--seed" => {
+                config.seed = value.parse().expect("Graine invalide");
+            }
+
+            _ => {
+                eprintln!("Paramètre inconnu : {}", arg);
+                std::process::exit(1);
+            }
+        }
+    }
 
     // pour la validation on prend d'autres seeds que pendant l'entraînement
     // (1000 à 1099, alors que l'évolution évalue sur 10099 et suivantes)
