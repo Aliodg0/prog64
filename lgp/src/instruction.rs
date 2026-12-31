@@ -1,21 +1,40 @@
 // les 8 opérations possibles, ça rentre pile sur 3 bits
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Operation {
-    Add, Sub, Mul, Div, Ln, Exp, Max, Min,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Ln,
+    Exp,
+    Max,
+    Min,
 }
 
 impl Operation {
     fn encode(self) -> u16 {
         match self {
-            Self::Add => 0b000, Self::Sub => 0b001, Self::Mul => 0b010, Self::Div => 0b011,
-            Self::Ln  => 0b100, Self::Exp => 0b101, Self::Max => 0b110, Self::Min => 0b111,
+            Self::Add => 0b000,
+            Self::Sub => 0b001,
+            Self::Mul => 0b010,
+            Self::Div => 0b011,
+            Self::Ln => 0b100,
+            Self::Exp => 0b101,
+            Self::Max => 0b110,
+            Self::Min => 0b111,
         }
     }
 
     fn decode(bits: u16) -> Self {
         match bits {
-            0b000 => Self::Add, 0b001 => Self::Sub, 0b010 => Self::Mul, 0b011 => Self::Div,
-            0b100 => Self::Ln,  0b101 => Self::Exp, 0b110 => Self::Max, 0b111 => Self::Min,
+            0b000 => Self::Add,
+            0b001 => Self::Sub,
+            0b010 => Self::Mul,
+            0b011 => Self::Div,
+            0b100 => Self::Ln,
+            0b101 => Self::Exp,
+            0b110 => Self::Max,
+            0b111 => Self::Min,
             _ => unreachable!(), // on masque avec 0b111 avant d'appeler, donc impossible
         }
     }
@@ -40,7 +59,11 @@ impl Source {
 
     fn decode(bits: u16) -> Self {
         let idx = (bits & 0b011) as u8;
-        if bits & 0b100 == 0 { Self::Input(idx) } else { Self::Register(idx) }
+        if bits & 0b100 == 0 {
+            Self::Input(idx)
+        } else {
+            Self::Register(idx)
+        }
     }
 }
 
@@ -104,11 +127,19 @@ mod tests {
 
         // les cas qui doivent planter
         assert_eq!(
-            Instruction { destination: 4, ..instr }.encode(),
+            Instruction {
+                destination: 4,
+                ..instr
+            }
+            .encode(),
             Err(InstructionError::InvalidDestination(4))
         );
         assert_eq!(
-            Instruction { a: Source::Input(4), ..instr }.encode(),
+            Instruction {
+                a: Source::Input(4),
+                ..instr
+            }
+            .encode(),
             Err(InstructionError::InvalidOperandIndex(4))
         );
         assert_eq!(

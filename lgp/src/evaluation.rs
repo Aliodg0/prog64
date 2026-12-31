@@ -1,4 +1,4 @@
-use env::{cartpole::CartPole, pcgrng::PCGRng, Environment};
+use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 
 use crate::{
     interpreter,
@@ -38,7 +38,11 @@ pub fn evaluate_episode(program: &Program, seed: u64) -> Result<f32, EvaluationE
 
     for _ in 0..MAX_STEPS {
         // le programme sort un float, on le transforme en action 0 ou 1
-        let action = if interpreter::execute(program, state)? > 0.0 { 1.0 } else { 0.0 };
+        let action = if interpreter::execute(program, state)? > 0.0 {
+            1.0
+        } else {
+            0.0
+        };
         let (next_state, reward, done) = env.step(action, &mut rng);
         score += reward;
         state = next_state;
@@ -72,7 +76,11 @@ pub fn evaluate_statistics(
     let min_score = scores.iter().copied().reduce(f32::min).unwrap();
     let max_score = scores.iter().copied().reduce(f32::max).unwrap();
 
-    let variance = scores.iter().map(|&s| (s - mean_score).powi(2)).sum::<f32>() / n;
+    let variance = scores
+        .iter()
+        .map(|&s| (s - mean_score).powi(2))
+        .sum::<f32>()
+        / n;
     let perfect_episodes = scores.iter().filter(|&&s| s >= MAX_STEPS as f32).count();
 
     Ok(EvaluationStats {

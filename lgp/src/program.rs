@@ -28,9 +28,12 @@ impl Program {
     pub fn new(instructions: [Instruction; MAX_INSTRUCTIONS]) -> Result<Self, ProgramError> {
         // l'instruction i est décalée de 11*i bits, donc la première est tout en bas
         // try_fold s'arrête dès qu'un encode échoue
-        let bits = instructions.iter().enumerate().try_fold(0u64, |acc, (i, instr)| {
-            Ok::<_, ProgramError>(acc | ((instr.encode()? as u64) << (INSTRUCTION_BITS * i)))
-        })?;
+        let bits = instructions
+            .iter()
+            .enumerate()
+            .try_fold(0u64, |acc, (i, instr)| {
+                Ok::<_, ProgramError>(acc | ((instr.encode()? as u64) << (INSTRUCTION_BITS * i)))
+            })?;
         Ok(Self { bits })
     }
 
@@ -65,11 +68,36 @@ mod tests {
     fn test_program_packing() {
         // 5 instructions différentes pour voir si elles ne se mélangent pas
         let instrs = [
-            Instruction { operation: Operation::Add, destination: 0, a: Source::Input(0), b: Source::Input(1) },
-            Instruction { operation: Operation::Sub, destination: 1, a: Source::Register(0), b: Source::Input(2) },
-            Instruction { operation: Operation::Mul, destination: 2, a: Source::Register(1), b: Source::Register(2) },
-            Instruction { operation: Operation::Max, destination: 3, a: Source::Input(3), b: Source::Register(0) },
-            Instruction { operation: Operation::Min, destination: 0, a: Source::Register(3), b: Source::Input(1) },
+            Instruction {
+                operation: Operation::Add,
+                destination: 0,
+                a: Source::Input(0),
+                b: Source::Input(1),
+            },
+            Instruction {
+                operation: Operation::Sub,
+                destination: 1,
+                a: Source::Register(0),
+                b: Source::Input(2),
+            },
+            Instruction {
+                operation: Operation::Mul,
+                destination: 2,
+                a: Source::Register(1),
+                b: Source::Register(2),
+            },
+            Instruction {
+                operation: Operation::Max,
+                destination: 3,
+                a: Source::Input(3),
+                b: Source::Register(0),
+            },
+            Instruction {
+                operation: Operation::Min,
+                destination: 0,
+                a: Source::Register(3),
+                b: Source::Input(1),
+            },
         ];
 
         let prog = Program::new(instrs).unwrap();
@@ -79,7 +107,13 @@ mod tests {
             assert_eq!(prog.instruction(i).unwrap(), *expected);
         }
 
-        assert_eq!(prog.instruction(5), Err(ProgramError::InstructionIndexOutOfRange(5)));
-        assert_eq!(Program::from_bits(1u64 << 60), Err(ProgramError::ProgramBitsOutOfRange(1u64 << 60)));
+        assert_eq!(
+            prog.instruction(5),
+            Err(ProgramError::InstructionIndexOutOfRange(5))
+        );
+        assert_eq!(
+            Program::from_bits(1u64 << 60),
+            Err(ProgramError::ProgramBitsOutOfRange(1u64 << 60))
+        );
     }
 }

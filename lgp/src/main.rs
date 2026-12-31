@@ -38,7 +38,11 @@ fn main() {
 
     println!("--- Resultats Evolution ---");
     // +1 parce que les générations sont comptées à partir de 0
-    println!("Meilleur score : {:.2} / 500 (gen {})", res.best_score, res.best_generation + 1);
+    println!(
+        "Meilleur score : {:.2} / 500 (gen {})",
+        res.best_score,
+        res.best_generation + 1
+    );
     println!("Evaluations    : {}", res.evaluations);
     println!("Programme u64  : {}\n", res.best_program.bits());
 
@@ -49,7 +53,12 @@ fn main() {
         }
     }
 
-    println!("\n--- Validation ({} episodes, seeds {}..{}) ---", val_episodes, val_seed, val_seed + val_episodes as u64 - 1);
+    println!(
+        "\n--- Validation ({} episodes, seeds {}..{}) ---",
+        val_episodes,
+        val_seed,
+        val_seed + val_episodes as u64 - 1
+    );
     let stats = evaluation::evaluate_statistics(&res.best_program, val_episodes, val_seed)
         .unwrap_or_else(|e| {
             eprintln!("Erreur validation : {:?}", e);
@@ -58,7 +67,13 @@ fn main() {
 
     // réussite = épisode où on atteint les 500 pas
     let success_rate = stats.perfect_episodes as f32 / stats.episodes as f32 * 100.0;
-    println!("Moyenne   : {:.2} / 500 (min: {:.2}, max: {:.2})", stats.mean_score, stats.min_score, stats.max_score);
+    println!(
+        "Moyenne   : {:.2} / 500 (min: {:.2}, max: {:.2})",
+        stats.mean_score, stats.min_score, stats.max_score
+    );
     println!("Ecart-type: {:.2}", stats.standard_deviation);
-    println!("Reussite  : {}/{} ({:.2}%)", stats.perfect_episodes, stats.episodes, success_rate);
+    println!(
+        "Reussite  : {}/{} ({:.2}%)",
+        stats.perfect_episodes, stats.episodes, success_rate
+    );
 }

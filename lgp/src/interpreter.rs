@@ -9,15 +9,25 @@ fn calculate(op: Operation, a: f32, b: f32) -> f32 {
         Operation::Add => a + b,
         Operation::Sub => a - b,
         Operation::Mul => a * b,
-        Operation::Div => if b.abs() < EPSILON { 0.0 } else { a / b }, // pas de division par 0
+        Operation::Div => {
+            if b.abs() < EPSILON {
+                0.0
+            } else {
+                a / b
+            }
+        } // pas de division par 0
         // Ln et Exp n'utilisent que a
-        Operation::Ln  => a.abs().max(EPSILON).ln(),
+        Operation::Ln => a.abs().max(EPSILON).ln(),
         Operation::Exp => a.clamp(-10.0, 10.0).exp(),
         Operation::Max => a.max(b),
         Operation::Min => a.min(b),
     };
     // NaN ou infini -> 0
-    if res.is_finite() { res.clamp(-MAX_VALUE, MAX_VALUE) } else { 0.0 }
+    if res.is_finite() {
+        res.clamp(-MAX_VALUE, MAX_VALUE)
+    } else {
+        0.0
+    }
 }
 
 pub fn execute(program: &Program, inputs: [f32; 4]) -> Result<f32, ProgramError> {
@@ -29,7 +39,12 @@ pub fn execute(program: &Program, inputs: [f32; 4]) -> Result<f32, ProgramError>
     };
 
     for i in 0..MAX_INSTRUCTIONS {
-        let Instruction { operation, destination, a, b } = program.instruction(i)?;
+        let Instruction {
+            operation,
+            destination,
+            a,
+            b,
+        } = program.instruction(i)?;
         regs[destination as usize] = calculate(operation, read(a, &regs), read(b, &regs));
     }
 
@@ -43,12 +58,30 @@ mod tests {
     #[test]
     fn test_execution_and_protections() {
         // écrit dans R3 qu'on ne lit jamais, sert juste à remplir
-        let nop = Instruction { operation: Operation::Add, destination: 3, a: Source::Input(0), b: Source::Input(0) };
+        let nop = Instruction {
+            operation: Operation::Add,
+            destination: 3,
+            a: Source::Input(0),
+            b: Source::Input(0),
+        };
         let prog = Program::new([
-            Instruction { operation: Operation::Add, destination: 1, a: Source::Input(0), b: Source::Input(1) },
-            Instruction { operation: Operation::Mul, destination: 0, a: Source::Register(1), b: Source::Input(2) },
-            nop, nop, nop,
-        ]).unwrap();
+            Instruction {
+                operation: Operation::Add,
+                destination: 1,
+                a: Source::Input(0),
+                b: Source::Input(1),
+            },
+            Instruction {
+                operation: Operation::Mul,
+                destination: 0,
+                a: Source::Register(1),
+                b: Source::Input(2),
+            },
+            nop,
+            nop,
+            nop,
+        ])
+        .unwrap();
 
         assert_eq!(execute(&prog, [2.0, 3.0, 4.0, 0.0]).unwrap(), 20.0); // (2+3)*4
         assert_eq!(calculate(Operation::Div, 10.0, 0.0), 0.0);
