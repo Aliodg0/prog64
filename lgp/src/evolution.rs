@@ -82,7 +82,7 @@ pub fn run(config: EvolutionConfig) -> Result<EvolutionResult, EvolutionError> {
     let mut best = Individual { program: pop[0].program, score: f32::NEG_INFINITY };
     let mut best_generation = 0;
 
-    for gen in 0..config.generations {
+    for generation in 0..config.generations {
         for ind in &mut pop {
             // même seed pour tous, pour que la comparaison soit juste
             ind.score = evaluation::evaluate(&ind.program, config.episodes, config.seed)?;
@@ -95,11 +95,11 @@ pub fn run(config: EvolutionConfig) -> Result<EvolutionResult, EvolutionError> {
 
         if pop[0].score > best.score {
             best = pop[0];
-            best_generation = gen;
+            best_generation = generation;
         }
 
         // à la dernière génération pas besoin de refaire une population
-        if gen + 1 < config.generations {
+        if generation + 1 < config.generations {
             let mut next_pop = pop[..survivors].to_vec();
             while next_pop.len() < config.population_size {
                 // parent pris au hasard parmi les survivants
