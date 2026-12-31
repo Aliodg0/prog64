@@ -1,0 +1,26 @@
+name: Rust CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Récupération du code source
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Compilation du projet
+      - name: Compilation
+        run: cargo build --workspace --locked
+
+      # Tests unitaires et tests d'intégration
+      - name: Tests
+        run: cargo test --workspace --locked
