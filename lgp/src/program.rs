@@ -57,6 +57,28 @@ impl Program {
         let encoded = ((self.bits >> (INSTRUCTION_BITS * index)) & INSTRUCTION_MASK) as u16;
         Ok(Instruction::decode(encoded)?)
     }
+
+    // Sauvegarde du programme dans un fichier texte
+    pub fn save(&self, path: &str) -> std::io::Result<()> {
+        std::fs::write(path, self.bits().to_string())
+    }
+
+    // Chargement du programme depuis un fichier texte
+    pub fn load(path: &str) -> std::io::Result<Self> {
+        let content = std::fs::read_to_string(path)?;
+
+        // Conversion du texte en u64
+        let bits = content.trim().parse::<u64>().map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Format de fichier invalide",
+            )
+        })?;
+
+        // Vérification des 55 bits du programme
+        Self::from_bits(bits)
+            .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "Programme invalide"))
+    }
 }
 
 #[cfg(test)]
@@ -115,5 +137,26 @@ mod tests {
             Program::from_bits(1u64 << 60),
             Err(ProgramError::ProgramBitsOutOfRange(1u64 << 60))
         );
+    }
+    #[test]
+    fn test_save_and_load() {
+        // Création d'un programme
+        let program = Program::from_bits(353800430278675).unwrap();
+
+        // Création d'un fichier temporaire
+        let path = std::env::temp_dir().join(format!("prog64_test_{}.txt", std::process::id()));
+        let filename = path.to_str().unwrap();
+
+        // Sauvegarde du programme
+        program.save(filename).unwrap();
+
+        // Chargement du programme
+        let loaded = Program::load(filename).unwrap();
+
+        // Vérification de l'égalité des deux programmes
+        assert_eq!(program, loaded);
+
+        // Suppression du fichier temporaire
+        std::fs::remove_file(filename).unwrap();
     }
 }

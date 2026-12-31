@@ -59,7 +59,21 @@ fn main() {
         val_seed,
         val_seed + val_episodes as u64 - 1
     );
-    let stats = evaluation::evaluate_statistics(&res.best_program, val_episodes, val_seed)
+    // Sauvegarde du meilleur programme
+    res.best_program
+        .save("best_program.txt")
+        .expect("Erreur de sauvegarde");
+
+    println!("Programme sauvegardé avec succès.");
+
+    // Chargement du programme sauvegardé
+    let loaded_program = program::Program::load("best_program.txt").expect("Erreur de chargement");
+
+    println!("Programme chargé : {}", loaded_program.bits());
+
+    // Vérification du programme chargé
+    assert_eq!(res.best_program, loaded_program);
+    let stats = evaluation::evaluate_statistics(&loaded_program, val_episodes, val_seed)
         .unwrap_or_else(|e| {
             eprintln!("Erreur validation : {:?}", e);
             std::process::exit(1);
