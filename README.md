@@ -123,3 +123,55 @@ cargo clippy --workspace --all-targets -- -D warnings
 Les tests unitaires couvrent l'encodage et le décodage des instructions et des programmes, l'interpréteur et ses protections, l'évaluation, la reproductibilité de l'évolution et le rejet de paramètres invalides.
 
 Les tests d'intégration (`tests/integration_cartpole.rs`) passent par l'API publique et vérifient en particulier que les statistiques d'évaluation sont reproductibles.
+
+
+## Résultats de l'entraînement
+
+Avec les paramètres présentés précédemment, le meilleur programme
+a été obtenu à la 25e génération.
+
+| Indicateur | Résultat |
+|---|---|
+| Meilleur score | 500 / 500 |
+| Génération du meilleur programme | 25 |
+| Nombre total d'évaluations | 4800 |
+| Nombre d'épisodes de validation | 100 |
+| Score moyen | 500 / 500 |
+| Score minimum | 500 / 500 |
+| Score maximum | 500 / 500 |
+| Écart-type | 0.00 |
+| Taux de réussite | 100 % |
+
+Le meilleur programme a réussi à maintenir le pendule en équilibre
+pendant 500 pas sur les 100 épisodes de validation, avec des graines
+différentes de celles utilisées pendant l'entraînement.
+
+## Analyse du meilleur programme
+
+Le programme obtenu contient les cinq instructions suivantes :
+
+```text
+R0 = I2 + I3
+R3 = max(R3, I3)
+R1 = max(I2, I3)
+R3 = R0 + I3
+R0 = I2 + R0
+```
+
+Seules les instructions 1 et 5 influencent la valeur finale de R0.
+On peut donc simplifier le programme :
+
+```text
+R0 = 2 * I2 + I3
+```
+
+Avec :
+- I2 : angle du pendule
+- I3 : vitesse angulaire du pendule
+
+La stratégie obtenue ressemble à un correcteur proportionnel-dérivé
+(PD). Le signe du résultat détermine la direction de la force
+appliquée au chariot.
+
+L'algorithme évolutionnaire a donc trouvé automatiquement une
+stratégie de contrôle simple et efficace.
