@@ -24,3 +24,23 @@ jobs:
       # Tests unitaires et tests d'intégration
       - name: Tests
         run: cargo test --workspace --locked
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Récupération du code source
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Installation des outils de qualité
+      - name: Installation de Clippy et Rustfmt
+        run: rustup component add clippy rustfmt
+
+      # Vérification de la qualité du code
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # Vérification du formatage du code
+      - name: Rustfmt
+        if: always()
+        run: cargo fmt --all -- --check
